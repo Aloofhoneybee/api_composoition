@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -78,7 +79,7 @@ func getJoke(url string) (Chuckjoke, error) {
 	return joke, nil
 }
 
-func main() {
+func composition(w http.ResponseWriter, req *http.Request) {
 	randomName, err := getName("https://randomuser.me/api/?inc=name")
 	if err != nil {
 		log.Printf("There was an issue getting a name %v", err)
@@ -89,6 +90,39 @@ func main() {
 		log.Printf("There was an issue getting the joke %v", err)
 	}
 
-	fmt.Printf("%v", randomName.Result[0].Name.Firstname)
-	fmt.Println(joke)
+	result := joke.Joke
+	brokenUp := strings.Split(result, " ")
+
+	for index, word := range brokenUp {
+
+		if strings.ToLower(word) == "chuck" {
+			brokenUp[index] = randomName.Result[0].Name.Title + " " + randomName.Result[0].Name.Firstname
+		}
+		if strings.ToLower(word) == "norris" {
+			brokenUp[index] = randomName.Result[0].Name.Lastname
+		}
+		if strings.ToLower(word) == "norris's" {
+			brokenUp[index] = randomName.Result[0].Name.Lastname + "'s"
+		}
+		if strings.ToLower(word) == "norris'" {
+			brokenUp[index] = randomName.Result[0].Name.Lastname + "s'"
+		}
+		if randomName.Result[0].Name.Title == "Mrs" || randomName.Result[0].Name.Title == "Miss" {
+			if strings.ToLower(word) == "his" {
+				brokenUp[index] = "her"
+			}
+			if strings.ToLower(word) == "he" {
+				brokenUp[index] = "she"
+			}
+
+		}
+	}
+	backTogether := strings.Join(brokenUp, " ")
+	fmt.Fprintln(w, backTogether)
+}
+
+func main() {
+	http.HandleFunc("GET /joke", composition)
+
+	http.ListenAndServe(":8080", nil)
 }
