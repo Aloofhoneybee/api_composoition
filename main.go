@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"strings"
+	"regexp"
 	"time"
 )
 
@@ -90,35 +90,23 @@ func composition(w http.ResponseWriter, req *http.Request) {
 		log.Printf("There was an issue getting the joke %v", err)
 	}
 
-	result := joke.Joke
-	brokenUp := strings.Split(result, " ")
+	rechuck := regexp.MustCompile(`(?i)\bchuck\b`)
+	renorris := regexp.MustCompile(`(?i)\bnorris\b`)
+	rehe := regexp.MustCompile(`(?i)\bhe\b`)
+	rehis := regexp.MustCompile(`(?i)\bhis\b`)
 
-	for index, word := range brokenUp {
+	result := rechuck.ReplaceAllString(joke.Joke, fmt.Sprintf("%v %v", randomName.Result[0].Name.Title, randomName.Result[0].Name.Firstname))
+	result = renorris.ReplaceAllString(result, randomName.Result[0].Name.Lastname)
 
-		if strings.ToLower(word) == "chuck" {
-			brokenUp[index] = randomName.Result[0].Name.Title + " " + randomName.Result[0].Name.Firstname
-		}
-		if strings.ToLower(word) == "norris" {
-			brokenUp[index] = randomName.Result[0].Name.Lastname
-		}
-		if strings.ToLower(word) == "norris's" {
-			brokenUp[index] = randomName.Result[0].Name.Lastname + "'s"
-		}
-		if strings.ToLower(word) == "norris'" {
-			brokenUp[index] = randomName.Result[0].Name.Lastname + "s'"
-		}
-		if randomName.Result[0].Name.Title == "Mrs" || randomName.Result[0].Name.Title == "Miss" {
-			if strings.ToLower(word) == "his" {
-				brokenUp[index] = "her"
-			}
-			if strings.ToLower(word) == "he" {
-				brokenUp[index] = "she"
-			}
-
-		}
+	if randomName.Result[0].Name.Title == "Miss" || randomName.Result[0].Name.Title == "Mrs" && rehe.MatchString(joke.Joke) {
+		result = rehe.ReplaceAllString(result, "she")
 	}
-	backTogether := strings.Join(brokenUp, " ")
-	fmt.Fprintln(w, backTogether)
+
+	if randomName.Result[0].Name.Title == "Miss" || randomName.Result[0].Name.Title == "Mrs" && rehis.MatchString(joke.Joke) {
+		result = rehis.ReplaceAllString(result, "her")
+	}
+
+	fmt.Fprintln(w, result)
 }
 
 func main() {
