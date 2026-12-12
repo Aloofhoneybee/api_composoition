@@ -6,7 +6,7 @@ import (
 )
 
 func main() {
-	http.HandleFunc("GET /joke", makeNewJoke)
+	http.HandleFunc("GET /joke", handleJoke)
 
 	log.Fatal(http.ListenAndServe(":8080", nil))
 }
